@@ -1,0 +1,26 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server/index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "build": "echo no build yet"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NaredlaRasaliReddy3/krikbuzz-live.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/NaredlaRasaliReddy3/krikbuzz-live/issues"
+  },
+  "homepage": "https://github.com/NaredlaRasaliReddy3/krikbuzz-live#readme",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
