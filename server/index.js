@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 import express from "express";
 import authRouter, { requireAuth } from "./auth.js";
 import matchesRouter from "./matches.js";
+import predictionsRouter, { initPredictions } from "./predictions.js";
 import { pool, initDb } from "./db.js";
 import { startSimulator } from "./simulator.js";
 import { attachHub } from "./hub.js";
@@ -21,6 +22,7 @@ app.get("/api/health", (req, res) => {
 
 app.use("/api/auth", authRouter);
 app.use("/api/matches", matchesRouter);
+app.use("/api/matches", predictionsRouter);
 
 app.get("/api/me", requireAuth, async (req, res) => {
   const { rows } = await pool.query(
@@ -40,6 +42,7 @@ attachHub(server);
 initDb()
   .then(() => {
     server.listen(PORT, () => console.log("Server running on port " + PORT));
+    initPredictions();
     if (process.env.RUN_SIMULATOR === "true") {
       startSimulator();
     }
@@ -48,3 +51,4 @@ initDb()
     console.error("Database setup failed:", err);
     process.exit(1);
   });
+  

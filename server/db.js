@@ -52,6 +52,22 @@ export async function initDb() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS predictions (
+      id SERIAL PRIMARY KEY,
+      match_id TEXT NOT NULL REFERENCES matches(id),
+      user_id INT NOT NULL REFERENCES users(id),
+      innings INT NOT NULL,
+      over INT NOT NULL,
+      bucket TEXT NOT NULL,
+      scored BOOLEAN NOT NULL DEFAULT false,
+      actual_runs INT,
+      points INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMPTZ DEFAULT now(),
+      UNIQUE (match_id, user_id, innings, over)
+    )
+  `);
+
+  await pool.query(`
     INSERT INTO matches (id, name, team_a, team_b, status)
     VALUES ('demo', 'Hyderabad Hawks vs Delhi Dragons', 'Hyderabad Hawks', 'Delhi Dragons', 'live')
     ON CONFLICT (id) DO NOTHING

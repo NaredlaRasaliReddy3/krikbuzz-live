@@ -7,8 +7,8 @@ const PLAYERS = {
   [TEAM_A]: ["Arjun Rao", "Vikram Reddy", "Sai Teja", "Karthik Varma", "Imran Shaikh", "Naveen Goud", "Ravi Kumar", "Praneeth S"],
   [TEAM_B]: ["Aman Sharma", "Rahul Verma", "Karan Malhotra", "Vivek Singh", "Deepak Yadav", "Siddharth Jain", "Manish Gupta", "Tarun Bedi"],
 };
-const OVERS_PER_INNINGS = 20;
-const MAX_WICKETS = 10;
+export const OVERS_PER_INNINGS = 20;
+export const MAX_WICKETS = 10;
 const BALL_INTERVAL_MS = 2500;
 
 let state = null;
