@@ -57,6 +57,20 @@
       <ol id="lb" class="lb"></ol>
     </section>
 
+    <section class="card" aria-labelledby="chat-title">
+      <h2 id="chat-title">Fan chat</h2>
+      <p id="chat-empty" class="muted">No messages yet. Say hello!</p>
+      <ul id="chat-list" class="chat" aria-live="polite"></ul>
+      <form id="chat-form">
+        <label for="chat-text" class="sr">Your message</label>
+        <div class="chat-row">
+          <input id="chat-text" type="text" maxlength="300" autocomplete="off" placeholder="Log in to chat" disabled />
+          <button id="chat-send" class="btn" type="submit" disabled>Send</button>
+        </div>
+      </form>
+      <p id="chat-msg" class="msg" role="status"></p>
+    </section>
+
     <section class="card" aria-labelledby="feed-title">
       <h2 id="feed-title">Ball by ball</h2>
       <p id="feed-empty" class="muted">No balls yet. Waiting for play to start.</p>

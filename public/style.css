@@ -72,3 +72,17 @@ input {
 .badge.wicket { background: #b91c1c; }
 .badge.extra { background: #a16207; }
 .error { background: #7f1d1d; padding: 10px 14px; border-radius: 10px; }
+
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+.chat {
+  list-style: none; margin: 0 0 10px; padding: 0;
+  max-height: 260px; overflow-y: auto;
+}
+.chat li { padding: 6px 0; border-bottom: 1px solid #243049; word-break: break-word; }
+.chat .name { color: #93c5fd; font-weight: 600; margin-right: 6px; }
+.chat li.mine .name { color: #86efac; }
+.chat-row { display: flex; gap: 8px; }
+.chat-row input { flex: 1; }

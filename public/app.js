@@ -9,6 +9,7 @@ let session = loadSession();
 let signupMode = false;
 let nextOver = null;
 const predicted = new Map(); // "innings-over" -> bucket
+const chatIds = new Set();
 
 // ---------- session ----------
 function loadSession() {
@@ -118,6 +119,11 @@ function renderAuth() {
     ? "Have an account? Log in"
     : "Need an account? Sign up";
   $("password").autocomplete = signupMode ? "new-password" : "current-password";
+
+  // The chat box only works when logged in
+  $("chat-text").disabled = !loggedIn;
+  $("chat-send").disabled = !loggedIn;
+  $("chat-text").placeholder = loggedIn ? "Say something about the match" : "Log in to chat";
 }
 
 $("auth-toggle").addEventListener("click", () => {
@@ -185,6 +191,7 @@ function renderBuckets() {
     box.append(btn);
   }
 }
+
 async function loadNextOver() {
   const data = await api(`/api/matches/${MATCH_ID}/predictions/next`);
   const changed = !nextOver || nextOver.innings !== data.innings || nextOver.over !== data.over;
@@ -250,6 +257,65 @@ async function refreshLeaderboard() {
   }
 }
 
+// ---------- chat ----------
+function addChat(m) {
+  if (chatIds.has(m.id)) return;
+  chatIds.add(m.id);
+  $("chat-empty").hidden = true;
+
+  const list = $("chat-list");
+  const li = document.createElement("li");
+  if (session && session.user.id === m.user.id) li.className = "mine";
+
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = m.user.name + ":";
+
+  const text = document.createElement("span");
+  text.textContent = m.text;
+
+  li.append(name, text);
+  list.append(li);
+  while (list.children.length > 50) list.firstChild.remove();
+  list.scrollTop = list.scrollHeight;
+}
+
+async function loadChat() {
+  const data = await api(`/api/matches/${MATCH_ID}/chat`);
+  for (const m of data.messages) addChat(m);
+}
+
+$("chat-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!session) return;
+  const input = $("chat-text");
+  const text = input.value.trim();
+  if (!text) return;
+
+  $("chat-send").disabled = true;
+  try {
+    const data = await api(`/api/matches/${MATCH_ID}/chat`, {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    });
+    addChat(data.message);
+    input.value = "";
+    setMsg("chat-msg", "");
+  } catch (err) {
+    if (err.status === 401) {
+      saveSession(null);
+      renderAuth();
+      setMsg("chat-msg", "Your login expired. Please log in again.", "bad");
+    } else if (err.status === 429) {
+      setMsg("chat-msg", "You are sending messages too fast. Wait a few seconds.", "bad");
+    } else {
+      setMsg("chat-msg", err.message, "bad");
+    }
+  }
+  $("chat-send").disabled = !session;
+  input.focus();
+});
+
 // ---------- feed ----------
 function describe(ball) {
   let text = String(ball.runs);
@@ -304,13 +370,21 @@ function connect() {
     `${proto}://${location.host}/ws?matchId=${MATCH_ID}&since=${lastSeq}`
   );
 
-  ws.onopen = () => setConn(true);
+  ws.onopen = () => {
+    setConn(true);
+    // Pick up any chat messages missed while offline
+    loadChat().catch(() => {});
+  };
 
   ws.onmessage = (e) => {
-    const ball = JSON.parse(e.data);
-    if (ball.type !== "ball" || ball.seq <= lastSeq) return;
-    lastSeq = ball.seq;
-    addBall(ball);
+    const msg = JSON.parse(e.data);
+    if (msg.type === "chat") {
+      addChat(msg);
+      return;
+    }
+    if (msg.type !== "ball" || msg.seq <= lastSeq) return;
+    lastSeq = msg.seq;
+    addBall(msg);
     scheduleRefresh();
   };
 
