@@ -1,7 +1,9 @@
 import "dotenv/config";
 import express from "express";
 import authRouter, { requireAuth } from "./auth.js";
+import matchesRouter from "./matches.js";
 import { pool, initDb } from "./db.js";
+import { startSimulator } from "./simulator.js";
 
 const app = express();
 app.use(express.json());
@@ -12,8 +14,8 @@ app.get("/api/health", (req, res) => {
 });
 
 app.use("/api/auth", authRouter);
+app.use("/api/matches", matchesRouter);
 
-// Test route: shows who is logged in
 app.get("/api/me", requireAuth, async (req, res) => {
   const { rows } = await pool.query(
     "SELECT id, email, name, role FROM users WHERE id = $1",
@@ -31,6 +33,9 @@ const PORT = process.env.PORT || 3000;
 initDb()
   .then(() => {
     app.listen(PORT, () => console.log("Server running on port " + PORT));
+    if (process.env.RUN_SIMULATOR === "true") {
+      startSimulator();
+    }
   })
   .catch((err) => {
     console.error("Database setup failed:", err);

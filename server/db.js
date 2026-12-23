@@ -16,4 +16,44 @@ export async function initDb() {
       created_at TIMESTAMPTZ DEFAULT now()
     )
   `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS matches (
+      id TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      team_a TEXT NOT NULL,
+      team_b TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'live',
+      created_at TIMESTAMPTZ DEFAULT now()
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS balls (
+      id SERIAL PRIMARY KEY,
+      match_id TEXT NOT NULL REFERENCES matches(id),
+      seq INT NOT NULL,
+      innings INT NOT NULL,
+      batting_team TEXT NOT NULL,
+      over INT NOT NULL,
+      ball INT NOT NULL,
+      batter TEXT NOT NULL,
+      bowler TEXT NOT NULL,
+      runs INT NOT NULL,
+      batter_runs INT NOT NULL,
+      extra TEXT,
+      legal BOOLEAN NOT NULL,
+      is_wicket BOOLEAN NOT NULL DEFAULT false,
+      wicket_type TEXT,
+      commentary TEXT,
+      created_at TIMESTAMPTZ DEFAULT now(),
+      UNIQUE (match_id, seq)
+    )
+  `);
+
+  await pool.query(`
+    INSERT INTO matches (id, name, team_a, team_b, status)
+    VALUES ('demo', 'Hyderabad Hawks vs Delhi Dragons', 'Hyderabad Hawks', 'Delhi Dragons', 'live')
+    ON CONFLICT (id) DO NOTHING
+  `);
 }
