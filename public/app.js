@@ -49,7 +49,8 @@ async function refreshScore() {
   const cur = board[board.length - 1];
 
   const team = document.createElement("div");
-  team.textContent = `${cur.battingTeam} (Innings ${cur.innings})`;
+  team.textContent = `${cur.battingTeam} (Innings ${((cur.innings - 1) % 2) + 1})`;
+  
 
   const big = document.createElement("div");
   big.className = "big";
