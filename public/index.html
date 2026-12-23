@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Krikbuzz Live</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="top">
+    <h1>Krikbuzz Live</h1>
+    <span id="conn" class="conn off" role="status">Connecting...</span>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="score-title">
+      <h2 id="score-title" class="match-name">Loading match...</h2>
+      <div id="scoreboard" aria-live="polite">
+        <p class="muted">Loading score...</p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="feed-title">
+      <h2 id="feed-title">Ball by ball</h2>
+      <p id="feed-empty" class="muted">No balls yet. Waiting for play to start.</p>
+      <ol id="feed" class="feed"></ol>
+    </section>
+
+    <p id="error" class="error" role="alert" hidden></p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

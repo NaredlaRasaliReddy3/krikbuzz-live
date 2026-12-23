@@ -1,11 +1,15 @@
 import "dotenv/config";
 import http from "http";
+import path from "path";
+import { fileURLToPath } from "url";
 import express from "express";
 import authRouter, { requireAuth } from "./auth.js";
 import matchesRouter from "./matches.js";
 import { pool, initDb } from "./db.js";
 import { startSimulator } from "./simulator.js";
 import { attachHub } from "./hub.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
 app.use(express.json());
@@ -26,9 +30,8 @@ app.get("/api/me", requireAuth, async (req, res) => {
   res.json({ user: rows[0] });
 });
 
-app.get("/", (req, res) => {
-  res.send("Krikbuzz Live API is running");
-});
+// The fan screen
+app.use(express.static(path.join(__dirname, "..", "public")));
 
 const PORT = process.env.PORT || 3000;
 const server = http.createServer(app);
