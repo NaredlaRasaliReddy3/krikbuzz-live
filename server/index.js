@@ -1,9 +1,11 @@
 import "dotenv/config";
+import http from "http";
 import express from "express";
 import authRouter, { requireAuth } from "./auth.js";
 import matchesRouter from "./matches.js";
 import { pool, initDb } from "./db.js";
 import { startSimulator } from "./simulator.js";
+import { attachHub } from "./hub.js";
 
 const app = express();
 app.use(express.json());
@@ -29,10 +31,12 @@ app.get("/", (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+const server = http.createServer(app);
+attachHub(server);
 
 initDb()
   .then(() => {
-    app.listen(PORT, () => console.log("Server running on port " + PORT));
+    server.listen(PORT, () => console.log("Server running on port " + PORT));
     if (process.env.RUN_SIMULATOR === "true") {
       startSimulator();
     }
