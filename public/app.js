@@ -1,14 +1,43 @@
 const MATCH_ID = "demo";
 const MAX_FEED = 40;
+const BUCKETS = ["0-5", "6-10", "11+"];
 const $ = (id) => document.getElementById(id);
 
 let lastSeq = 0;
-let scoreTimer = null;
+let refreshTimer = null;
+let session = loadSession();
+let signupMode = false;
+let nextOver = null;
+const predicted = new Map(); // "innings-over" -> bucket
 
+// ---------- session ----------
+function loadSession() {
+  try {
+    return JSON.parse(localStorage.getItem("kb_session")) || null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(s) {
+  session = s;
+  try {
+    if (s) localStorage.setItem("kb_session", JSON.stringify(s));
+    else localStorage.removeItem("kb_session");
+  } catch {}
+}
+
+// ---------- helpers ----------
 function showError(msg) {
   const el = $("error");
   el.textContent = msg;
   el.hidden = !msg;
+}
+
+function setMsg(id, text, kind) {
+  const el = $(id);
+  el.textContent = text || "";
+  el.className = "msg" + (kind ? " " + kind : "");
 }
 
 function setConn(on) {
@@ -17,10 +46,21 @@ function setConn(on) {
   el.className = "conn " + (on ? "on" : "off");
 }
 
-async function getJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error("Request failed: " + res.status);
-  return res.json();
+async function api(url, options = {}) {
+  const headers = { ...(options.headers || {}) };
+  if (options.body) headers["Content-Type"] = "application/json";
+  if (session) headers.Authorization = "Bearer " + session.token;
+  const res = await fetch(url, { ...options, headers });
+  let data = null;
+  try {
+    data = await res.json();
+  } catch {}
+  if (!res.ok) {
+    const err = new Error((data && data.error) || "Request failed: " + res.status);
+    err.status = res.status;
+    throw err;
+  }
+  return data;
 }
 
 function stat(label, value) {
@@ -32,8 +72,9 @@ function stat(label, value) {
   return span;
 }
 
+// ---------- scoreboard ----------
 async function refreshScore() {
-  const data = await getJson(`/api/matches/${MATCH_ID}/scoreboard`);
+  const data = await api(`/api/matches/${MATCH_ID}/scoreboard`);
   const board = data.scoreboard;
   const box = $("scoreboard");
   box.replaceChildren();
@@ -47,10 +88,10 @@ async function refreshScore() {
   }
 
   const cur = board[board.length - 1];
+  const inningsShown = ((cur.innings - 1) % 2) + 1;
 
   const team = document.createElement("div");
-  team.textContent = `${cur.battingTeam} (Innings ${((cur.innings - 1) % 2) + 1})`;
-  
+  team.textContent = `${cur.battingTeam} (Innings ${inningsShown})`;
 
   const big = document.createElement("div");
   big.className = "big";
@@ -64,14 +105,151 @@ async function refreshScore() {
   return cur.lastSeq;
 }
 
-// During a replay many balls arrive at once, so wait a moment before refreshing
-function scheduleScoreRefresh() {
-  clearTimeout(scoreTimer);
-  scoreTimer = setTimeout(() => {
-    refreshScore().catch(() => showError("Could not update the score."));
-  }, 150);
+// ---------- auth ----------
+function renderAuth() {
+  const loggedIn = !!session;
+  $("signed-in").hidden = !loggedIn;
+  $("auth-form").hidden = loggedIn;
+  if (loggedIn) $("who").textContent = session.user.name;
+
+  $("name-row").hidden = !signupMode;
+  $("auth-submit").textContent = signupMode ? "Sign up" : "Log in";
+  $("auth-toggle").textContent = signupMode
+    ? "Have an account? Log in"
+    : "Need an account? Sign up";
+  $("password").autocomplete = signupMode ? "new-password" : "current-password";
 }
 
+$("auth-toggle").addEventListener("click", () => {
+  signupMode = !signupMode;
+  setMsg("auth-msg", "");
+  renderAuth();
+});
+
+$("auth-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  setMsg("auth-msg", "Please wait...");
+  const body = {
+    email: $("email").value.trim(),
+    password: $("password").value,
+  };
+  if (signupMode) body.name = $("name").value.trim();
+
+  try {
+    const data = await api(
+      signupMode ? "/api/auth/signup" : "/api/auth/login",
+      { method: "POST", body: JSON.stringify(body) }
+    );
+    saveSession({ token: data.token, user: data.user });
+    $("password").value = "";
+    setMsg("auth-msg", "");
+    renderAuth();
+    renderBuckets();
+    refreshLeaderboard();
+  } catch (err) {
+    setMsg("auth-msg", err.message, "bad");
+  }
+});
+
+$("logout").addEventListener("click", () => {
+  saveSession(null);
+  renderAuth();
+  renderBuckets();
+  refreshLeaderboard();
+});
+
+// ---------- predictions ----------
+function overKey() {
+  return nextOver ? `${nextOver.innings}-${nextOver.over}` : "";
+}
+
+function renderBuckets() {
+  const box = $("buckets");
+  box.replaceChildren();
+  if (!nextOver) return;
+
+  const info = $("predict-info");
+  const shownInnings = ((nextOver.innings - 1) % 2) + 1;
+  info.textContent = session
+    ? `Innings ${shownInnings}, over ${nextOver.over + 1}. How many runs will be scored?`
+    : "Log in above to make a prediction.";
+
+  const chosen = predicted.get(overKey());
+  for (const b of BUCKETS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "bucket" + (chosen === b ? " chosen" : "");
+    btn.textContent = b;
+    btn.disabled = !session || !!chosen;
+    btn.addEventListener("click", () => predict(b));
+    box.append(btn);
+  }
+}
+
+async function loadNextOver() {
+  const data = await api(`/api/matches/${MATCH_ID}/predictions/next`);
+  const changed = !nextOver || nextOver.innings !== data.innings || nextOver.over !== data.over;
+  nextOver = { innings: data.innings, over: data.over };
+  if (changed) setMsg("predict-msg", "");
+  renderBuckets();
+}
+
+async function predict(bucket) {
+  if (!nextOver) return;
+  const target = { ...nextOver };
+  try {
+    await api(`/api/matches/${MATCH_ID}/predictions`, {
+      method: "POST",
+      body: JSON.stringify({ innings: target.innings, over: target.over, bucket }),
+    });
+    predicted.set(`${target.innings}-${target.over}`, bucket);
+    setMsg("predict-msg", `Saved: ${bucket} runs in over ${target.over + 1}.`, "ok");
+  } catch (err) {
+    if (err.status === 401) {
+      saveSession(null);
+      renderAuth();
+      setMsg("predict-msg", "Your login expired. Please log in again.", "bad");
+    } else if (err.status === 409) {
+      if (err.message.includes("already")) {
+        predicted.set(`${target.innings}-${target.over}`, "?");
+      }
+      setMsg("predict-msg", err.message, "bad");
+    } else {
+      setMsg("predict-msg", err.message, "bad");
+    }
+  }
+  renderBuckets();
+}
+
+// ---------- leaderboard ----------
+async function refreshLeaderboard() {
+  const data = await api(`/api/matches/${MATCH_ID}/leaderboard`);
+  const list = $("lb");
+  list.replaceChildren();
+  $("lb-empty").hidden = data.leaderboard.length > 0;
+
+  for (const row of data.leaderboard.slice(0, 10)) {
+    const li = document.createElement("li");
+    if (session && session.user.id === row.userId) li.className = "me";
+
+    const rank = document.createElement("span");
+    rank.className = "rank";
+    rank.textContent = row.rank;
+
+    const who = document.createElement("span");
+    who.className = "who";
+    who.textContent = row.name;
+
+    const pts = document.createElement("span");
+    pts.className = "pts";
+    pts.textContent = row.points + " pts";
+
+    li.append(rank, who, pts);
+    list.append(li);
+  }
+}
+
+// ---------- feed ----------
 function describe(ball) {
   let text = String(ball.runs);
   let cls = "badge";
@@ -108,6 +286,17 @@ function addBall(ball) {
   while (feed.children.length > MAX_FEED) feed.lastChild.remove();
 }
 
+// ---------- realtime ----------
+// During a replay many balls arrive at once, so wait a moment before refreshing
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshScore().catch(() => showError("Could not update the score."));
+    loadNextOver().catch(() => {});
+    refreshLeaderboard().catch(() => {});
+  }, 200);
+}
+
 function connect() {
   const proto = location.protocol === "https:" ? "wss" : "ws";
   const ws = new WebSocket(
@@ -121,7 +310,7 @@ function connect() {
     if (ball.type !== "ball" || ball.seq <= lastSeq) return;
     lastSeq = ball.seq;
     addBall(ball);
-    scheduleScoreRefresh();
+    scheduleRefresh();
   };
 
   // On a dropped connection, retry with the last seq we saw, so nothing is missed
@@ -132,8 +321,9 @@ function connect() {
 }
 
 async function start() {
+  renderAuth();
   try {
-    const matches = await getJson("/api/matches");
+    const matches = await api("/api/matches");
     const m = matches.matches.find((x) => x.id === MATCH_ID);
     if (m) $("score-title").textContent = m.name;
 
@@ -141,11 +331,13 @@ async function start() {
 
     // Show the most recent 30 balls, oldest first so the newest ends up on top
     const from = Math.max(0, latest - 30);
-    const data = await getJson(`/api/matches/${MATCH_ID}/balls?since=${from}`);
+    const data = await api(`/api/matches/${MATCH_ID}/balls?since=${from}`);
     for (const b of data.balls) {
       addBall(b);
       lastSeq = b.seq;
     }
+    await loadNextOver();
+    await refreshLeaderboard();
     showError("");
   } catch (err) {
     showError("Could not load the match. Please refresh.");

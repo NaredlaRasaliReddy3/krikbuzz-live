@@ -20,6 +20,43 @@
       </div>
     </section>
 
+    <section class="card" aria-labelledby="auth-title">
+      <h2 id="auth-title">Your account</h2>
+      <div id="signed-in" hidden>
+        <p>Signed in as <b id="who"></b></p>
+        <button id="logout" class="btn secondary" type="button">Log out</button>
+      </div>
+      <form id="auth-form">
+        <div id="name-row" hidden>
+          <label for="name">Name</label>
+          <input id="name" type="text" autocomplete="name" />
+        </div>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required />
+        <label for="password">Password (6+ characters)</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <div class="row">
+          <button id="auth-submit" class="btn" type="submit">Log in</button>
+          <button id="auth-toggle" class="btn secondary" type="button">Need an account? Sign up</button>
+        </div>
+      </form>
+      <p id="auth-msg" class="msg" role="status"></p>
+    </section>
+
+    <section class="card" aria-labelledby="predict-title">
+      <h2 id="predict-title">Predict the next over</h2>
+      <p id="predict-info" class="muted">Loading...</p>
+      <div id="buckets" class="buckets" role="group" aria-label="Runs in the next over"></div>
+      <p id="predict-msg" class="msg" role="status"></p>
+      <p class="muted small">Right bucket: 10 points. Next bucket: 3 points.</p>
+    </section>
+
+    <section class="card" aria-labelledby="lb-title">
+      <h2 id="lb-title">Leaderboard</h2>
+      <p id="lb-empty" class="muted">No scores yet. Make a prediction!</p>
+      <ol id="lb" class="lb"></ol>
+    </section>
+
     <section class="card" aria-labelledby="feed-title">
       <h2 id="feed-title">Ball by ball</h2>
       <p id="feed-empty" class="muted">No balls yet. Waiting for play to start.</p>

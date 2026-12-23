@@ -7,7 +7,7 @@ body {
 }
 .top {
   display: flex; justify-content: space-between; align-items: center;
-  padding: 12px 16px; background: #161d2e; position: sticky; top: 0;
+  padding: 12px 16px; background: #161d2e; position: sticky; top: 0; z-index: 5;
 }
 .top h1 { font-size: 1.1rem; margin: 0; }
 .conn { font-size: .8rem; padding: 4px 10px; border-radius: 999px; }
@@ -18,10 +18,46 @@ main { max-width: 640px; margin: 0 auto; padding: 12px; }
 h2 { font-size: 1rem; margin: 0 0 10px; }
 .match-name { color: #9fb0d0; font-weight: 500; }
 .muted { color: #8a97b3; }
+.small { font-size: .8rem; }
 .big { font-size: 2.4rem; font-weight: 700; margin: 4px 0; }
 .stats { display: flex; gap: 20px; flex-wrap: wrap; color: #9fb0d0; }
 .stats b { color: #eef1f7; }
-.feed { list-style: none; margin: 0; padding: 0; }
+
+label { display: block; margin: 10px 0 4px; font-size: .85rem; color: #9fb0d0; }
+input {
+  width: 100%; padding: 10px 12px; border-radius: 10px;
+  border: 1px solid #2c3a57; background: #0f1420; color: #eef1f7; font-size: 1rem;
+}
+.row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.btn {
+  padding: 10px 16px; border: 0; border-radius: 10px; cursor: pointer;
+  background: #2563eb; color: #fff; font-size: .95rem; font-weight: 600;
+}
+.btn.secondary { background: #243049; color: #cbd5e8; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.msg { min-height: 1.2em; margin: 10px 0 0; font-size: .9rem; color: #9fb0d0; }
+.msg.ok { color: #86efac; }
+.msg.bad { color: #fca5a5; }
+:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
+.buckets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bucket {
+  padding: 14px 0; border-radius: 12px; border: 2px solid #2c3a57;
+  background: #0f1420; color: #eef1f7; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+}
+.bucket.chosen { border-color: #22c55e; background: #14532d; }
+.bucket:disabled { opacity: .5; cursor: not-allowed; }
+
+.lb, .feed { list-style: none; margin: 0; padding: 0; }
+.lb li {
+  display: flex; gap: 12px; align-items: center;
+  padding: 8px 0; border-bottom: 1px solid #243049;
+}
+.lb .rank { width: 28px; color: #8a97b3; }
+.lb .who { flex: 1; }
+.lb .pts { font-weight: 700; }
+.lb li.me { color: #86efac; }
+
 .feed li {
   display: flex; gap: 12px; align-items: center;
   padding: 10px 0; border-bottom: 1px solid #243049;
