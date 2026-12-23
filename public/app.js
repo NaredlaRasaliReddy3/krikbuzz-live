@@ -185,13 +185,14 @@ function renderBuckets() {
     box.append(btn);
   }
 }
-
 async function loadNextOver() {
   const data = await api(`/api/matches/${MATCH_ID}/predictions/next`);
   const changed = !nextOver || nextOver.innings !== data.innings || nextOver.over !== data.over;
   nextOver = { innings: data.innings, over: data.over };
-  if (changed) setMsg("predict-msg", "");
-  renderBuckets();
+  if (changed) {
+    setMsg("predict-msg", "");
+    renderBuckets();
+  }
 }
 
 async function predict(bucket) {
