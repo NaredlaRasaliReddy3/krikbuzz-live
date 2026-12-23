@@ -6,6 +6,7 @@ import express from "express";
 import authRouter, { requireAuth } from "./auth.js";
 import matchesRouter from "./matches.js";
 import predictionsRouter, { initPredictions } from "./predictions.js";
+import chatRouter from "./chat.js";
 import { pool, initDb } from "./db.js";
 import { startSimulator } from "./simulator.js";
 import { attachHub } from "./hub.js";
@@ -23,6 +24,7 @@ app.get("/api/health", (req, res) => {
 app.use("/api/auth", authRouter);
 app.use("/api/matches", matchesRouter);
 app.use("/api/matches", predictionsRouter);
+app.use("/api/matches", chatRouter);
 
 app.get("/api/me", requireAuth, async (req, res) => {
   const { rows } = await pool.query(
@@ -51,4 +53,3 @@ initDb()
     console.error("Database setup failed:", err);
     process.exit(1);
   });
-  

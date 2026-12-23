@@ -68,6 +68,16 @@ export async function initDb() {
   `);
 
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id SERIAL PRIMARY KEY,
+      match_id TEXT NOT NULL REFERENCES matches(id),
+      user_id INT NOT NULL REFERENCES users(id),
+      text TEXT NOT NULL,
+      created_at TIMESTAMPTZ DEFAULT now()
+    )
+  `);
+
+  await pool.query(`
     INSERT INTO matches (id, name, team_a, team_b, status)
     VALUES ('demo', 'Hyderabad Hawks vs Delhi Dragons', 'Hyderabad Hawks', 'Delhi Dragons', 'live')
     ON CONFLICT (id) DO NOTHING

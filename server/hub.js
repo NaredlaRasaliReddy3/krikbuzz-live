@@ -5,6 +5,16 @@ import { onBall, toBall } from "./simulator.js";
 // matchId -> set of connected fans
 const rooms = new Map();
 
+// Sends any message (such as chat) to every fan of a match
+export function broadcast(matchId, payload) {
+  const room = rooms.get(matchId);
+  if (!room) return;
+  const text = JSON.stringify(payload);
+  for (const client of room) {
+    if (client.ws.readyState === client.ws.OPEN) client.ws.send(text);
+  }
+}
+
 export function attachHub(server) {
   const wss = new WebSocketServer({ noServer: true });
 
@@ -25,7 +35,7 @@ export function attachHub(server) {
     const since = Number.parseInt(url.searchParams.get("since"), 10);
     let lastSent = Number.isNaN(since) || since < 0 ? 0 : since;
 
-    const client = { replaying: true, queue: [] };
+    const client = { ws, replaying: true, queue: [] };
 
     // Sends one ball, but never one that was already sent or is older
     client.send = (ball) => {
