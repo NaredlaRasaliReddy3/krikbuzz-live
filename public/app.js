@@ -439,5 +439,26 @@ async function start() {
   }
   connect();
 }
+// ---------- ask the match ----------
+$("ask-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const q = $("ask-text").value.trim();
+  if (!q) return;
+
+  const out = $("ask-answer");
+  $("ask-send").disabled = true;
+  out.textContent = "Thinking...";
+  try {
+    const data = await api(`/api/matches/${MATCH_ID}/ask`, {
+      method: "POST",
+      body: JSON.stringify({ question: q }),
+    });
+    out.textContent = data.answer;
+  } catch (err) {
+    out.textContent =
+      err.status === 429 ? "Too many questions. Please wait a moment." : err.message;
+  }
+  $("ask-send").disabled = false;
+});
 
 start();

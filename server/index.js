@@ -7,6 +7,7 @@ import authRouter, { requireAuth } from "./auth.js";
 import matchesRouter from "./matches.js";
 import predictionsRouter, { initPredictions } from "./predictions.js";
 import chatRouter from "./chat.js";
+import askRouter from "./ask.js";
 import { pool, initDb } from "./db.js";
 import { startSimulator } from "./simulator.js";
 import { startCommentary } from "./commentary.js";
@@ -15,6 +16,7 @@ import { attachHub } from "./hub.js";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const app = express();
+app.set("trust proxy", 1); // Render sits in front of the app, so req.ip is the real visitor
 app.use(express.json());
 
 // Required by the competition
@@ -26,6 +28,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/matches", matchesRouter);
 app.use("/api/matches", predictionsRouter);
 app.use("/api/matches", chatRouter);
+app.use("/api/matches", askRouter);
 
 app.get("/api/me", requireAuth, async (req, res) => {
   const { rows } = await pool.query(

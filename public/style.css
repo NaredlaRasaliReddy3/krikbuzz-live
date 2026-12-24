@@ -90,3 +90,4 @@ input {
 .feed .info { display: flex; flex-direction: column; gap: 2px; }
 .commentary { color: #9fb0d0; font-size: .85rem; }
 .commentary:empty { display: none; }
+.answer { margin: 12px 0 0; min-height: 1.2em; color: #eef1f7; }

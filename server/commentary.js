@@ -59,6 +59,9 @@ function check(text, b) {
 
   // 2. No words that need outside knowledge
   if (BANNED.test(text)) return "banned word";
+  if (/\b(covers?|midwicket|mid-on|mid-off|square leg|fine leg|third man|gully|slips?|long-on|long-off|down the ground|to the bowler|back to the bowler|through the)\b/i.test(text)) {
+    return "invented detail";
+  }
 
   // 3. It must be about the players in this ball
   const lower = text.toLowerCase();
