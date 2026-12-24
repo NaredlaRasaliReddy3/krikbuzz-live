@@ -75,6 +75,8 @@ async function aiLine(b) {
   });
   if (!r) return null;
   callTimes.push(Date.now());
+  console.log("commentary: AI line from", r.model);
+  
 
   const text = r.text.replace(/\s+/g, " ").trim().replace(/^["']|["']$/g, "");
   if (!text || text.length > 160) return null;
