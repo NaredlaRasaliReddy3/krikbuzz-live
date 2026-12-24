@@ -1,20 +1,16 @@
 import { pool } from "./db.js";
 import { onBall } from "./simulator.js";
 import { broadcast, viewerCount } from "./hub.js";
-
-const MODEL =
-  process.env.COMMENTARY_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+import { chat } from "./llm.js";
 
 const queue = [];
 let working = false;
 
-// Rate-limit protection. The free Groq plan allows 10 requests a minute per model,
-// and chat moderation uses some of them, so commentary keeps its own small budget.
+// Budgets. The free plan is small, so AI is kept for when fans are watching.
 const CALLS_PER_MINUTE = Number(process.env.COMMENTARY_RPM) || 5;
-const ORDINARY_BALL_LIMIT = Math.max(1, Math.floor(CALLS_PER_MINUTE * 0.4)); // 2 of 5
-const callTimes = [];
-let pausedUntil = 0;
-const MAX_PAUSE_MS = 60 * 60 * 1000;
+const DAILY_LIMIT = Number(process.env.COMMENTARY_DAILY) || 150;
+const ORDINARY_BALL_LIMIT = Math.max(1, Math.floor(CALLS_PER_MINUTE * 0.4));
+const callTimes = []; // times of successful AI calls in the last 24 hours
 
 function runs(n) {
   return n === 1 ? "1 run" : `${n} runs`;
@@ -58,9 +54,6 @@ const SYSTEM_PROMPT =
   "Reply with the sentence only, no quotes.";
 
 async function aiLine(b) {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) return null;
-
   const facts = {
     over: `${b.over}.${b.ball}`,
     battingTeam: b.battingTeam,
@@ -74,41 +67,16 @@ async function aiLine(b) {
     wicketType: b.wicketType,
   };
 
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: "Bearer " + key,
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      temperature: 0.7,
-      max_tokens: 200,
-      reasoning_effort: "low",
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        { role: "user", content: JSON.stringify(facts) },
-      ],
-    }),
-    signal: AbortSignal.timeout(8000),
+  const r = await chat("commentary", {
+    system: SYSTEM_PROMPT,
+    user: JSON.stringify(facts),
+    temperature: 0.7,
+    timeoutMs: 8000,
   });
+  if (!r) return null;
+  callTimes.push(Date.now());
 
-  if (!res.ok) {
-    const err = new Error("Groq returned " + res.status);
-    err.status = res.status;
-    if (res.status === 429) {
-      err.retryAfter = Number(res.headers.get("retry-after")) || 0;
-      err.detail = (await res.text().catch(() => "")).slice(0, 200);
-    }
-    throw err;
-  }
-
-  const data = await res.json();
-  const text = (data.choices?.[0]?.message?.content || "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^["']|["']$/g, "");
-
+  const text = r.text.replace(/\s+/g, " ").trim().replace(/^["']|["']$/g, "");
   if (!text || text.length > 160) return null;
   if (!onlyKnownNumbers(text, b)) {
     console.log("commentary: AI line rejected (unknown number), using template");
@@ -117,17 +85,18 @@ async function aiLine(b) {
   return text;
 }
 
-// Sliding one-minute budget. Big moments may use all of it, ordinary balls only part.
 function shouldCallAi(b) {
   if (!process.env.GROQ_API_KEY) return false;
   if (viewerCount(b.matchId) === 0) return false; // nobody is watching, save the budget
-  const now = Date.now();
-  if (now < pausedUntil) return false;
-  if (queue.length >= 3) return false;
+  if (queue.length >= 3) return false; // falling behind, skip the AI
 
-  while (callTimes.length && now - callTimes[0] > 60000) callTimes.shift();
+  const now = Date.now();
+  while (callTimes.length && now - callTimes[0] > 24 * 60 * 60 * 1000) callTimes.shift();
+  if (callTimes.length >= DAILY_LIMIT) return false;
+
+  const lastMinute = callTimes.filter((t) => now - t < 60000).length;
   const limit = isBigMoment(b) ? CALLS_PER_MINUTE : ORDINARY_BALL_LIMIT;
-  return callTimes.length < limit;
+  return lastMinute < limit;
 }
 
 async function work() {
@@ -138,22 +107,10 @@ async function work() {
     let line = null;
 
     if (shouldCallAi(b)) {
-      callTimes.push(Date.now());
       try {
         line = await aiLine(b);
       } catch (err) {
-        if (err.status === 429) {
-          const wait = Math.min(
-            Math.max(err.retryAfter ? err.retryAfter * 1000 : 60000, 10000),
-            MAX_PAUSE_MS
-          );
-          pausedUntil = Date.now() + wait;
-          console.error(
-            `commentary: rate limited, AI paused for ${Math.round(wait / 1000)}s`
-          );
-        } else {
-          console.error("commentary error:", err.message);
-        }
+        console.error("commentary error:", err.message);
       }
     }
     if (!line) line = templateLine(b);
