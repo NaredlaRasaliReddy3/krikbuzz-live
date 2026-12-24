@@ -86,3 +86,7 @@ input {
 .chat li.mine .name { color: #86efac; }
 .chat-row { display: flex; gap: 8px; }
 .chat-row input { flex: 1; }
+
+.feed .info { display: flex; flex-direction: column; gap: 2px; }
+.commentary { color: #9fb0d0; font-size: .85rem; }
+.commentary:empty { display: none; }

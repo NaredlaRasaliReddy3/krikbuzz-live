@@ -9,6 +9,7 @@ import predictionsRouter, { initPredictions } from "./predictions.js";
 import chatRouter from "./chat.js";
 import { pool, initDb } from "./db.js";
 import { startSimulator } from "./simulator.js";
+import { startCommentary } from "./commentary.js";
 import { attachHub } from "./hub.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -45,6 +46,7 @@ initDb()
   .then(() => {
     server.listen(PORT, () => console.log("Server running on port " + PORT));
     initPredictions();
+    startCommentary();
     if (process.env.RUN_SIMULATOR === "true") {
       startSimulator();
     }

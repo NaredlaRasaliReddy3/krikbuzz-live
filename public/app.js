@@ -333,6 +333,7 @@ function addBall(ball) {
   const feed = $("feed");
 
   const li = document.createElement("li");
+  li.dataset.seq = ball.seq;
 
   const over = document.createElement("span");
   over.className = "over";
@@ -344,13 +345,28 @@ function addBall(ball) {
   badge.textContent = text;
 
   const info = document.createElement("span");
-  info.textContent = ball.isWicket
+  info.className = "info";
+
+  const main = document.createElement("span");
+  main.textContent = ball.isWicket
     ? `${ball.bowler} to ${ball.batter}: OUT (${ball.wicketType})`
     : `${ball.bowler} to ${ball.batter}`;
 
+  const line = document.createElement("span");
+  line.className = "commentary";
+  line.textContent = ball.commentary || "";
+
+  info.append(main, line);
   li.append(over, badge, info);
   feed.prepend(li);
   while (feed.children.length > MAX_FEED) feed.lastChild.remove();
+}
+
+function setCommentary(seq, text) {
+  const li = document.querySelector(`#feed li[data-seq="${seq}"]`);
+  if (!li) return;
+  const el = li.querySelector(".commentary");
+  if (el) el.textContent = text;
 }
 
 // ---------- realtime ----------
@@ -380,6 +396,10 @@ function connect() {
     const msg = JSON.parse(e.data);
     if (msg.type === "chat") {
       addChat(msg);
+      return;
+    }
+    if (msg.type === "commentary") {
+      setCommentary(msg.seq, msg.text);
       return;
     }
     if (msg.type !== "ball" || msg.seq <= lastSeq) return;
