@@ -2,12 +2,25 @@ import { pool } from "./db.js";
 import { onBall } from "./simulator.js";
 import { broadcast } from "./hub.js";
 
-const MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+const MODEL =
+  process.env.COMMENTARY_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+
 const queue = [];
 let working = false;
 
+// Rate-limit protection for the AI
+let pausedUntil = 0;
+let lastCall = 0;
+const NORMAL_GAP_MS = 4000; // ordinary balls: at most one AI call every 4 s
+const BIG_GAP_MS = 1500;    // wickets, boundaries and extras get priority
+const MAX_PAUSE_MS = 10 * 60 * 1000;
+
 function runs(n) {
   return n === 1 ? "1 run" : `${n} runs`;
+}
+
+function isBigMoment(b) {
+  return b.isWicket || b.runs >= 4 || !!b.extra;
 }
 
 // Plain fallback line, built only from the ball data
@@ -69,16 +82,25 @@ async function aiLine(b) {
     body: JSON.stringify({
       model: MODEL,
       temperature: 0.7,
-      max_tokens: 300,
+      max_tokens: 200,
       reasoning_effort: "low",
       messages: [
         { role: "system", content: SYSTEM_PROMPT },
         { role: "user", content: JSON.stringify(facts) },
       ],
     }),
-    signal: AbortSignal.timeout(4000),
+    signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) throw new Error("Groq returned " + res.status);
+
+  if (!res.ok) {
+    const err = new Error("Groq returned " + res.status);
+    err.status = res.status;
+    if (res.status === 429) {
+      err.retryAfter = Number(res.headers.get("retry-after")) || 0;
+      err.detail = (await res.text().catch(() => "")).slice(0, 250);
+    }
+    throw err;
+  }
 
   const data = await res.json();
   const text = (data.choices?.[0]?.message?.content || "")
@@ -94,6 +116,15 @@ async function aiLine(b) {
   return text;
 }
 
+function shouldCallAi(b) {
+  if (!process.env.GROQ_API_KEY) return false;
+  const now = Date.now();
+  if (now < pausedUntil) return false;     // paused after a 429
+  if (queue.length >= 3) return false;     // falling behind, skip the AI
+  const gap = isBigMoment(b) ? BIG_GAP_MS : NORMAL_GAP_MS;
+  return now - lastCall >= gap;
+}
+
 async function work() {
   if (working) return;
   working = true;
@@ -101,12 +132,23 @@ async function work() {
     const b = queue.shift();
     let line = null;
 
-    // If we are falling behind, skip the AI call so commentary never lags far behind
-    if (queue.length < 3) {
+    if (shouldCallAi(b)) {
+      lastCall = Date.now();
       try {
         line = await aiLine(b);
       } catch (err) {
-        console.error("commentary error:", err.message);
+        if (err.status === 429) {
+          const wait = Math.min(
+            err.retryAfter ? err.retryAfter * 1000 : 60000,
+            MAX_PAUSE_MS
+          );
+          pausedUntil = Date.now() + wait;
+          console.error(
+            `commentary: rate limited, AI paused for ${Math.round(wait / 1000)}s. ${err.detail || ""}`
+          );
+        } else {
+          console.error("commentary error:", err.message);
+        }
       }
     }
     if (!line) line = templateLine(b);
