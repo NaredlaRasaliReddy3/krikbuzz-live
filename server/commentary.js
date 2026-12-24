@@ -8,11 +8,12 @@ const MODEL =
 const queue = [];
 let working = false;
 
-// Rate-limit protection for the AI
+// Rate-limit protection. The free Groq plan allows 10 requests a minute per model,
+// and chat moderation uses some of them, so commentary keeps its own small budget.
+const CALLS_PER_MINUTE = Number(process.env.COMMENTARY_RPM) || 5;
+const ORDINARY_BALL_LIMIT = Math.max(1, Math.floor(CALLS_PER_MINUTE * 0.4)); // 2 of 5
+const callTimes = [];
 let pausedUntil = 0;
-let lastCall = 0;
-const NORMAL_GAP_MS = 4000; // ordinary balls: at most one AI call every 4 s
-const BIG_GAP_MS = 1500;    // wickets, boundaries and extras get priority
 const MAX_PAUSE_MS = 10 * 60 * 1000;
 
 function runs(n) {
@@ -97,7 +98,7 @@ async function aiLine(b) {
     err.status = res.status;
     if (res.status === 429) {
       err.retryAfter = Number(res.headers.get("retry-after")) || 0;
-      err.detail = (await res.text().catch(() => "")).slice(0, 250);
+      err.detail = (await res.text().catch(() => "")).slice(0, 200);
     }
     throw err;
   }
@@ -116,13 +117,16 @@ async function aiLine(b) {
   return text;
 }
 
+// Sliding one-minute budget. Big moments may use all of it, ordinary balls only part.
 function shouldCallAi(b) {
   if (!process.env.GROQ_API_KEY) return false;
   const now = Date.now();
-  if (now < pausedUntil) return false;     // paused after a 429
-  if (queue.length >= 3) return false;     // falling behind, skip the AI
-  const gap = isBigMoment(b) ? BIG_GAP_MS : NORMAL_GAP_MS;
-  return now - lastCall >= gap;
+  if (now < pausedUntil) return false;
+  if (queue.length >= 3) return false;
+
+  while (callTimes.length && now - callTimes[0] > 60000) callTimes.shift();
+  const limit = isBigMoment(b) ? CALLS_PER_MINUTE : ORDINARY_BALL_LIMIT;
+  return callTimes.length < limit;
 }
 
 async function work() {
@@ -133,18 +137,18 @@ async function work() {
     let line = null;
 
     if (shouldCallAi(b)) {
-      lastCall = Date.now();
+      callTimes.push(Date.now());
       try {
         line = await aiLine(b);
       } catch (err) {
         if (err.status === 429) {
           const wait = Math.min(
-            err.retryAfter ? err.retryAfter * 1000 : 60000,
+            Math.max(err.retryAfter ? err.retryAfter * 1000 : 60000, 10000),
             MAX_PAUSE_MS
           );
           pausedUntil = Date.now() + wait;
           console.error(
-            `commentary: rate limited, AI paused for ${Math.round(wait / 1000)}s. ${err.detail || ""}`
+            `commentary: rate limited, AI paused for ${Math.round(wait / 1000)}s`
           );
         } else {
           console.error("commentary error:", err.message);
