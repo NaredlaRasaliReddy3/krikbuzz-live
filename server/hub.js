@@ -4,6 +4,9 @@ import { onBall, toBall } from "./simulator.js";
 
 // matchId -> set of connected fans
 const rooms = new Map();
+export function viewerCount(matchId) {
+  return rooms.get(matchId)?.size || 0;
+}
 
 // Sends any message (such as chat) to every fan of a match
 export function broadcast(matchId, payload) {

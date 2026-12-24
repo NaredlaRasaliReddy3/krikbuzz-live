@@ -1,6 +1,6 @@
 import { pool } from "./db.js";
 import { onBall } from "./simulator.js";
-import { broadcast } from "./hub.js";
+import { broadcast, viewerCount } from "./hub.js";
 
 const MODEL =
   process.env.COMMENTARY_MODEL || process.env.GROQ_MODEL || "openai/gpt-oss-20b";
@@ -14,7 +14,7 @@ const CALLS_PER_MINUTE = Number(process.env.COMMENTARY_RPM) || 5;
 const ORDINARY_BALL_LIMIT = Math.max(1, Math.floor(CALLS_PER_MINUTE * 0.4)); // 2 of 5
 const callTimes = [];
 let pausedUntil = 0;
-const MAX_PAUSE_MS = 10 * 60 * 1000;
+const MAX_PAUSE_MS = 60 * 60 * 1000;
 
 function runs(n) {
   return n === 1 ? "1 run" : `${n} runs`;
@@ -120,6 +120,7 @@ async function aiLine(b) {
 // Sliding one-minute budget. Big moments may use all of it, ordinary balls only part.
 function shouldCallAi(b) {
   if (!process.env.GROQ_API_KEY) return false;
+  if (viewerCount(b.matchId) === 0) return false; // nobody is watching, save the budget
   const now = Date.now();
   if (now < pausedUntil) return false;
   if (queue.length >= 3) return false;
