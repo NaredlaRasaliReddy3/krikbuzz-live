@@ -215,7 +215,7 @@ async function run(sql, params) {
   return (await pool.query(sql, params)).rows;
 }
 
-const plural = (k, w) => `${k} ${w}${k === 1 ? "" : "s"}`;
+const plural = (k, w) => `${k} ${k === 1 ? w : w === "six" ? "sixes" : w + "s"}`;
 const overs = (legal) => `${Math.floor(legal / 6)}.${legal % 6}`;
 
 async function scoped(matchId, scope) {
