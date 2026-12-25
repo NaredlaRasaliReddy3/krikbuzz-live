@@ -11,6 +11,7 @@ import askRouter from "./ask.js";
 import { pool, initDb } from "./db.js";
 import { startSimulator } from "./simulator.js";
 import { startCommentary } from "./commentary.js";
+import { startCleanup } from "./cleanup.js";
 import { attachHub } from "./hub.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -52,6 +53,7 @@ initDb()
     startCommentary();
     if (process.env.RUN_SIMULATOR === "true") {
       startSimulator();
+      startCleanup();
     }
   })
   .catch((err) => {

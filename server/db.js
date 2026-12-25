@@ -52,6 +52,11 @@ export async function initDb() {
   `);
 
   await pool.query(`
+    CREATE INDEX IF NOT EXISTS balls_match_innings_over
+    ON balls (match_id, innings, over)
+  `);
+
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS predictions (
       id SERIAL PRIMARY KEY,
       match_id TEXT NOT NULL REFERENCES matches(id),

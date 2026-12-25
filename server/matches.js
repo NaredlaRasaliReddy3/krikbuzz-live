@@ -4,7 +4,7 @@ import { toBall } from "./simulator.js";
 
 const router = Router();
 
-// Score for each innings, calculated from the stored balls
+// Score for each recent innings, calculated from the stored balls
 export async function getScoreboard(matchId) {
   const { rows } = await pool.query(
     `SELECT innings,
@@ -15,6 +15,7 @@ export async function getScoreboard(matchId) {
             MAX(seq)::int AS last_seq
      FROM balls
      WHERE match_id = $1
+       AND innings >= (SELECT COALESCE(MAX(innings), 1) - 1 FROM balls WHERE match_id = $1)
      GROUP BY innings, batting_team
      ORDER BY innings`,
     [matchId]
