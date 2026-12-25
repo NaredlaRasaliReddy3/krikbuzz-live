@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { pool } from "./db.js";
-import { toBall } from "./simulator.js";
+import { toBall, simulateBalls } from "./simulator.js";
+import { requireAuth, requireAdmin } from "./auth.js";
+
 
 const router = Router();
 
@@ -73,6 +75,23 @@ router.get("/:id/balls", async (req, res) => {
     [req.params.id, after]
   );
   res.json({ balls: rows.map(toBall) });
+});
+
+// POST /api/matches/:id/simulate  {count}  -> admin only, makes balls right away
+router.post("/:id/simulate", requireAuth, requireAdmin, async (req, res) => {
+  if (req.params.id !== "demo") {
+    return res.status(404).json({ error: "only the demo match can be simulated" });
+  }
+  const asked = Number.parseInt(req.body?.count, 10);
+  const count = Math.min(Math.max(Number.isNaN(asked) ? 1 : asked, 1), 20);
+
+  try {
+    const lastSeq = await simulateBalls(count);
+    res.status(201).json({ simulated: count, lastSeq });
+  } catch (err) {
+    console.error("simulate error:", err.message);
+    res.status(500).json({ error: "could not simulate right now" });
+  }
 });
 
 export default router;

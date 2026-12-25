@@ -12,6 +12,14 @@ export const MAX_WICKETS = 10;
 const BALL_INTERVAL_MS = 2500;
 
 let state = null;
+// Runs one job at a time, so the timer and the admin button never write the same seq
+let chain = Promise.resolve();
+function serial(fn) {
+  const run = chain.then(fn, fn);
+  chain = run.catch(() => {});
+  return run;
+}
+
 const listeners = new Set();
 
 // The WebSocket hub will use this later to get every new ball
@@ -139,7 +147,7 @@ export async function startSimulator() {
 
   const loop = async () => {
     try {
-      await tick();
+      await serial(tick);
     } catch (err) {
       console.error("Simulator error:", err.message);
       if (err.code === "23505") {
@@ -151,4 +159,13 @@ export async function startSimulator() {
     setTimeout(loop, BALL_INTERVAL_MS);
   };
   loop();
+}
+
+// Used by the admin-only POST /api/matches/:id/simulate
+export async function simulateBalls(count) {
+  if (!state) state = await serial(loadState);
+  for (let i = 0; i < count; i++) {
+    await serial(tick);
+  }
+  return state.seq;
 }
