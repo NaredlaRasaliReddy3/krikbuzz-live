@@ -47,7 +47,7 @@ const BOWL_VERBS =
 
 const NUMBER_WORDS = { single: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
 
-function check(text, b) {
+export function check(text, b) {
   // 1. Digits must be numbers that exist in the ball data
   const allowedNums = new Set([
     String(b.runs), String(b.batterRuns), String(b.over), String(b.ball),

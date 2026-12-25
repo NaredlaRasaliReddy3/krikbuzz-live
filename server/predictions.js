@@ -6,10 +6,16 @@ import { onBall, OVERS_PER_INNINGS, MAX_WICKETS } from "./simulator.js";
 const router = Router();
 const BUCKETS = ["0-5", "6-10", "11+"];
 
-function bucketFor(runs) {
+export function bucketFor(runs) {
   if (runs <= 5) return "0-5";
   if (runs <= 10) return "6-10";
   return "11+";
+}
+
+// 10 points for the right bucket, 3 for the next one, 0 otherwise
+export function pointsFor(guess, actual) {
+  const diff = Math.abs(BUCKETS.indexOf(guess) - BUCKETS.indexOf(actual));
+  return diff === 0 ? 10 : diff === 1 ? 3 : 0;
 }
 
 // The next over that has not started yet
@@ -160,12 +166,11 @@ export async function scoreMatch(matchId) {
     );
     if (legal < 6 && later.rows.length === 0) continue;
 
-    const actual = bucketFor(runs);
-    const actualIdx = BUCKETS.indexOf(actual);
+        const actual = bucketFor(runs);
 
     for (let i = 0; i < BUCKETS.length; i++) {
-      const diff = Math.abs(i - actualIdx);
-      const points = diff === 0 ? 10 : diff === 1 ? 3 : 0;
+      const points = pointsFor(BUCKETS[i], actual);
+    
       // "AND NOT scored" means a prediction can never be scored twice
       await pool.query(
         `UPDATE predictions

@@ -6,7 +6,10 @@
   "type": "module",
   "scripts": {
     "start": "node server/index.js",
-    "build": "echo no build yet"
+    "build": "echo no build yet",
+    "test": "node --test tests/unit.test.js tests/contract.test.js",
+    "test:unit": "node --test tests/unit.test.js",
+    "test:contract": "node --test tests/contract.test.js"
   },
   "repository": {
     "type": "git",

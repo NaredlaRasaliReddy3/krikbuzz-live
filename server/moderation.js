@@ -6,7 +6,7 @@ const BLOCKLIST = [
   "fuck", "fucking", "shit", "slut", "dumb",
 ];
 
-function localCheck(text) {
+export function localCheck(text) {
   const t = text.toLowerCase().replace(/[^a-z0-9\s]/g, " ");
   return BLOCKLIST.some((w) => new RegExp(`\\b${w}\\b`).test(t));
 }
