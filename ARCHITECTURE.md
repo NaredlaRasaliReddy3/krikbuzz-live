@@ -6,35 +6,34 @@ Krikbuzz Live is one Node.js service that serves the web page, the REST API and 
 
 ```mermaid
 flowchart LR
-  Fan["Fan's phone<br/>(browser)"]
-  subgraph Server["Node.js service on Render"]
-    Static["Static files<br/>public/"]
-    API["REST API<br/>auth, matches, predictions,<br/>chat, ask, simulate"]
-    Hub["WebSocket hub<br/>/ws"]
-    Sim["Ball simulator<br/>(demo match)"]
-    Score["Prediction scorer"]
-    Comm["Commentary worker"]
-    Clean["Cleanup job"]
-  end
-  DB[("PostgreSQL<br/>Neon")]
-  LLM["Groq models<br/>(moderation, commentary, ask)"]
+  Fan[Fan browser]
+  Static[Static files]
+  API[REST API]
+  Hub[WebSocket hub]
+  Sim[Ball simulator]
+  Score[Prediction scorer]
+  Comm[Commentary worker]
+  Clean[Cleanup job]
+  DB[(PostgreSQL on Neon)]
+  LLM[Groq models]
 
-  Fan -->|"HTTPS"| Static
-  Fan -->|"HTTPS + Bearer token"| API
-  Fan <-->|"WebSocket, since=seq"| Hub
+  Fan -->|HTTPS| Static
+  Fan -->|HTTPS with token| API
+  Fan <-->|WebSocket with since seq| Hub
   API --> DB
-  API -->|"moderation, question routing"| LLM
-  Sim -->|"1. save ball with next seq"| DB
-  Sim -->|"2. announce ball"| Hub
+  API -->|moderation and question routing| LLM
+  Sim -->|save ball with next seq| DB
+  Sim -->|announce ball| Hub
   Sim --> Score
   Sim --> Comm
   Score --> DB
   Comm --> DB
-  Comm -->|"one line per ball"| LLM
-  Comm -->|"commentary message"| Hub
+  Comm -->|one line per ball| LLM
+  Comm -->|commentary message| Hub
   Clean --> DB
 ```
 
+Everything except PostgreSQL and the Groq models runs inside one Node.js service on Render.
 ## Data model
 
 | Table | Important columns | Purpose |
