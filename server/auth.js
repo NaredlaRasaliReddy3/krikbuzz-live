@@ -31,8 +31,14 @@ router.post("/signup", async (req, res) => {
 
   const cleanEmail = email.trim().toLowerCase();
   const hash = await bcrypt.hash(password, 10);
-  // Only the email set in ADMIN_EMAIL becomes admin. Everyone else is a fan.
-  const role = cleanEmail === (process.env.ADMIN_EMAIL || "").toLowerCase() ? "admin" : "fan";
+  // Only the email set in ADMIN_EMAIL becomes admin
+  const admins = (process.env.ADMIN_EMAIL || "")
+    .toLowerCase()
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const role = admins.includes(cleanEmail) ? "admin" : "fan";
+  
 
   try {
     const { rows } = await pool.query(
