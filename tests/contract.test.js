@@ -162,10 +162,10 @@ test("WebSocket replays missed balls in order, then goes live", { timeout: 60000
   assert.ok(balls[balls.length - 1].seq > last, "live balls follow the replay");
 });
 
-test("20 fans get every live ball within 1 second of each other", { timeout: 90000 }, async () => {
+test("50 fans get every live ball within 1 second of each other", { timeout: 90000 }, async () => {
   const last = await lastSeq();
   const clients = await Promise.all(
-    Array.from({ length: 20 }, () => listen(`${WS_BASE}/ws?matchId=demo&since=${last}`, 22000))
+    Array.from({ length: 50 }, () => listen(`${WS_BASE}/ws?matchId=demo&since=${last}`, 22000))
   );
 
   // only look at balls that were certainly live after all 20 fans had connected

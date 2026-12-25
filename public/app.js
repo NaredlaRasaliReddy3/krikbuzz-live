@@ -439,12 +439,16 @@ async function start() {
   }
   connect();
 }
-// ---------- ask the match ----------
-$("ask-form").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const q = $("ask-text").value.trim();
-  if (!q) return;
+// ---------- ask the match (typed or spoken) ----------
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-IN";
+  speechSynthesis.speak(u);
+}
 
+async function askQuestion(q, byVoice) {
   const out = $("ask-answer");
   $("ask-send").disabled = true;
   out.textContent = "Thinking...";
@@ -454,11 +458,64 @@ $("ask-form").addEventListener("submit", async (e) => {
       body: JSON.stringify({ question: q }),
     });
     out.textContent = data.answer;
+    if (byVoice) speak(data.answer); // spoken questions get spoken answers
   } catch (err) {
     out.textContent =
       err.status === 429 ? "Too many questions. Please wait a moment." : err.message;
   }
   $("ask-send").disabled = false;
+}
+
+$("ask-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("ask-text").value.trim();
+  if (q) askQuestion(q, false);
 });
+
+// Microphone button (shown only if the browser supports speech recognition)
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (Recognition) {
+  const mic = $("ask-mic");
+  mic.hidden = false;
+  let listening = false;
+
+  const rec = new Recognition();
+  rec.lang = "en-IN";
+  rec.interimResults = false;
+  rec.maxAlternatives = 1;
+
+  rec.onstart = () => {
+    listening = true;
+    mic.textContent = "Listening...";
+    mic.setAttribute("aria-pressed", "true");
+  };
+  rec.onend = () => {
+    listening = false;
+    mic.textContent = "🎤 Speak";
+    mic.setAttribute("aria-pressed", "false");
+  };
+  rec.onerror = (e) => {
+    $("ask-answer").textContent =
+      e.error === "not-allowed"
+        ? "Microphone permission was denied."
+        : "Could not hear that. Please try again.";
+  };
+  rec.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    $("ask-text").value = text;
+    askQuestion(text, true);
+  };
+
+  mic.addEventListener("click", () => {
+    if (listening) {
+      rec.stop();
+      return;
+    }
+    try {
+      rec.start();
+    } catch {}
+  });
+}
+
 
 start();
