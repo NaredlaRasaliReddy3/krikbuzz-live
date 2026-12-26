@@ -121,5 +121,6 @@ Each Groq model on the free plan allows 10 requests per minute and 100 per day. 
 
 ## Known limits
 - Only the `demo` match is simulated, and the innings counter keeps rising because the match loops. The screen shows it as innings 1 or 2.
-- Not built: Redis and a second instance (G1), AI innings summary (G2), push notifications, offline PWA and voice.
+- Not built: Redis and a second instance (G1), AI innings summary (G2), push notifications, offline PWA.
+- Voice input uses the browser's speech recognition and speech synthesis, so it runs entirely in the browser.
 - Rate limits and caches are per process.

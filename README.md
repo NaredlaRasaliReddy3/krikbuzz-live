@@ -30,7 +30,7 @@ You can also sign up on the home page. New accounts are always fans. Admin right
 | M7 Product quality | Done | Mobile-first layout, loading / empty / error states, labelled fields, visible keyboard focus |
 | G1 Two instances with Redis | Not done | See the scaling notes in ARCHITECTURE.md |
 | G2 AI innings summary | Not done | |
-| Bonus | Not done | |
+| Bonus: voice "Ask the match" | Done | Speak a question and hear the answer. Works in Chrome and Edge on desktop. On phones it needs microphone permission for the site and does not work inside in-app browsers. Typing always works |
 
 ## Tech stack
 
