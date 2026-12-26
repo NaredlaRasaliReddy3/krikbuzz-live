@@ -3,116 +3,94 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#070b14" />
-  <title>Krikbuzz Live - live cricket match centre</title>
+  <title>Krikbuzz Live</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <header class="top">
-    <div class="top-inner">
-      <div class="brand">
-        <span class="logo" aria-hidden="true">🏏</span>
-        <h1>Krik<b>buzz</b> <em>Live</em></h1>
-      </div>
-      <span id="conn" class="conn off" role="status">Connecting...</span>
-    </div>
+    <h1>Krikbuzz Live</h1>
+    <span id="conn" class="conn off" role="status">Connecting...</span>
   </header>
 
-  <main class="page">
-    <div class="grid">
+  <main>
+    <section class="card" aria-labelledby="score-title">
+      <h2 id="score-title" class="match-name">Loading match...</h2>
+      <div id="scoreboard" aria-live="polite">
+        <p class="muted">Loading score...</p>
+      </div>
+    </section>
 
-      <section class="hero c-score" aria-labelledby="score-title">
-        <p class="eyebrow"><span class="live-dot" aria-hidden="true"></span> LIVE MATCH</p>
-        <h2 id="score-title" class="match-name">Loading match...</h2>
-        <div id="scoreboard" aria-live="polite">
-          <p class="muted">Loading score...</p>
+    <section class="card" aria-labelledby="auth-title">
+      <h2 id="auth-title">Your account</h2>
+      <div id="signed-in" hidden>
+        <p>Signed in as <b id="who"></b></p>
+        <button id="logout" class="btn secondary" type="button">Log out</button>
+      </div>
+      <form id="auth-form">
+        <div id="name-row" hidden>
+          <label for="name">Name</label>
+          <input id="name" type="text" autocomplete="name" />
         </div>
-      </section>
-
-      <section class="card c-account" aria-labelledby="auth-title">
-        <h2 id="auth-title"><span aria-hidden="true">👤</span> Your account</h2>
-        <div id="signed-in" hidden>
-          <p class="hello">Signed in as <b id="who"></b></p>
-          <button id="logout" class="btn secondary" type="button">Log out</button>
+        <label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" required />
+        <label for="password">Password (6+ characters)</label>
+        <input id="password" type="password" autocomplete="current-password" required />
+        <div class="row">
+          <button id="auth-submit" class="btn" type="submit">Log in</button>
+          <button id="auth-toggle" class="btn secondary" type="button">Need an account? Sign up</button>
         </div>
-        <form id="auth-form">
-          <div id="name-row" hidden>
-            <label for="name">Name</label>
-            <input id="name" type="text" autocomplete="name" />
-          </div>
-          <label for="email">Email</label>
-          <input id="email" type="email" autocomplete="email" required />
-          <label for="password">Password (6+ characters)</label>
-          <input id="password" type="password" autocomplete="current-password" required />
-          <div class="row">
-            <button id="auth-submit" class="btn" type="submit">Log in</button>
-            <button id="auth-toggle" class="btn secondary" type="button">Need an account? Sign up</button>
-          </div>
-        </form>
-        <p id="auth-msg" class="msg" role="status"></p>
-      </section>
+      </form>
+      <p id="auth-msg" class="msg" role="status"></p>
+    </section>
 
-      <section class="card c-predict" aria-labelledby="predict-title">
-        <h2 id="predict-title"><span aria-hidden="true">🎯</span> Predict the next over</h2>
-        <p id="predict-info" class="muted">Loading...</p>
-        <div id="buckets" class="buckets" role="group" aria-label="Runs in the next over"></div>
-        <p id="predict-msg" class="msg" role="status"></p>
-        <p class="muted small">Right bucket: 10 points. Next bucket: 3 points.</p>
-      </section>
+    <section class="card" aria-labelledby="predict-title">
+      <h2 id="predict-title">Predict the next over</h2>
+      <p id="predict-info" class="muted">Loading...</p>
+      <div id="buckets" class="buckets" role="group" aria-label="Runs in the next over"></div>
+      <p id="predict-msg" class="msg" role="status"></p>
+      <p class="muted small">Right bucket: 10 points. Next bucket: 3 points.</p>
+    </section>
 
-      <section class="card c-feed" aria-labelledby="feed-title">
-        <h2 id="feed-title"><span aria-hidden="true">📋</span> Ball by ball</h2>
-        <p id="feed-empty" class="muted">No balls yet. Waiting for play to start.</p>
-        <ol id="feed" class="feed"></ol>
-      </section>
+    <section class="card" aria-labelledby="lb-title">
+      <h2 id="lb-title">Leaderboard</h2>
+      <p id="lb-empty" class="muted">No scores yet. Make a prediction!</p>
+      <ol id="lb" class="lb"></ol>
+    </section>
 
-      <section class="card c-comm" aria-labelledby="comm-title">
-        <h2 id="comm-title"><span aria-hidden="true">✨</span> Live commentary</h2>
-        <p id="comm-empty" class="muted">Commentary will appear here as the next balls are bowled.</p>
-        <ul id="comm-list" class="comm"></ul>
-      </section>
-
-      <section class="card c-board" aria-labelledby="lb-title">
-        <h2 id="lb-title"><span aria-hidden="true">🏆</span> Leaderboard</h2>
-        <p id="lb-empty" class="muted">No scores yet. Make a prediction!</p>
-        <ol id="lb" class="lb"></ol>
-      </section>
-
-      <section class="card c-chat" aria-labelledby="chat-title">
-        <h2 id="chat-title"><span aria-hidden="true">💬</span> Fan chat</h2>
-        <p id="chat-empty" class="muted">No messages yet. Say hello!</p>
-        <ul id="chat-list" class="chat" aria-live="polite"></ul>
-        <form id="chat-form">
-          <label for="chat-text" class="sr">Your message</label>
-          <div class="chat-row">
-            <input id="chat-text" type="text" maxlength="300" autocomplete="off" placeholder="Log in to chat" disabled />
-            <button id="chat-send" class="btn" type="submit" disabled>Send</button>
-          </div>
-        </form>
-        <p id="chat-msg" class="msg" role="status"></p>
-      </section>
-
-      <section class="card c-ask" aria-labelledby="ask-title">
-        <h2 id="ask-title"><span aria-hidden="true">🎙️</span> Ask the match</h2>
-        <form id="ask-form">
-          <label for="ask-text" class="sr">Your question about the match</label>
-          <div class="chat-row">
-            <input id="ask-text" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Who is the top scorer?" />
-            <button id="ask-mic" class="btn secondary" type="button" aria-pressed="false" hidden>🎤 Speak</button>
-            <button id="ask-send" class="btn" type="submit">Ask</button>
-          </div>
-        </form>
-        <p id="ask-answer" class="answer" role="status" aria-live="polite"></p>
-      </section>
-
-    </div>
+    <section class="card" aria-labelledby="chat-title">
+      <h2 id="chat-title">Fan chat</h2>
+      <p id="chat-empty" class="muted">No messages yet. Say hello!</p>
+      <ul id="chat-list" class="chat" aria-live="polite"></ul>
+      <form id="chat-form">
+        <label for="chat-text" class="sr">Your message</label>
+        <div class="chat-row">
+          <input id="chat-text" type="text" maxlength="300" autocomplete="off" placeholder="Log in to chat" disabled />
+          <button id="chat-send" class="btn" type="submit" disabled>Send</button>
+        </div>
+      </form>
+      <p id="chat-msg" class="msg" role="status"></p>
+    </section>
+        <section class="card" aria-labelledby="ask-title">
+      <h2 id="ask-title">Ask the match</h2>
+      <form id="ask-form">
+        <label for="ask-text" class="sr">Your question about the match</label>
+        <div class="chat-row">
+          <input id="ask-text" type="text" maxlength="200" autocomplete="off" placeholder="e.g. Who is the top scorer?" />
+          <button id="ask-mic" class="btn secondary" type="button" aria-pressed="false" hidden>🎤 Speak</button>
+          <button id="ask-send" class="btn" type="submit">Ask</button>
+        </div>
+      </form>
+      <p id="ask-answer" class="answer" role="status" aria-live="polite"></p>
+    </section>
+    
+    <section class="card" aria-labelledby="feed-title">
+      <h2 id="feed-title">Ball by ball</h2>
+      <p id="feed-empty" class="muted">No balls yet. Waiting for play to start.</p>
+      <ol id="feed" class="feed"></ol>
+    </section>
 
     <p id="error" class="error" role="alert" hidden></p>
   </main>
-
-  <footer class="foot">
-    Krikbuzz Live - demo match runs around the clock. Scores, predictions and answers come from the stored ball-by-ball data.
-  </footer>
 
   <script src="app.js"></script>
 </body>
