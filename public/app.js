@@ -10,6 +10,7 @@ let signupMode = false;
 let nextOver = null;
 const predicted = new Map(); // "innings-over" -> bucket
 const chatIds = new Set();
+const commSeen = new Set();
 
 // ---------- session ----------
 function loadSession() {
@@ -316,6 +317,23 @@ $("chat-form").addEventListener("submit", async (e) => {
   input.focus();
 });
 
+function addCommentaryLine(seq, overText, text) {
+  if (!text || commSeen.has(seq)) return;
+  commSeen.add(seq);
+  $("comm-empty").hidden = true;
+  const list = $("comm-list");
+
+  const li = document.createElement("li");
+  const o = document.createElement("span");
+  o.className = "c-over";
+  o.textContent = overText;
+  const t = document.createElement("span");
+  t.textContent = text;
+  li.append(o, t);
+
+  list.prepend(li);
+  while (list.children.length > 8) list.lastChild.remove();
+}
 // ---------- feed ----------
 function describe(ball) {
   let text = String(ball.runs);
@@ -360,13 +378,14 @@ function addBall(ball) {
   li.append(over, badge, info);
   feed.prepend(li);
   while (feed.children.length > MAX_FEED) feed.lastChild.remove();
+  if (ball.commentary) addCommentaryLine(ball.seq, `${ball.over}.${ball.ball}`, ball.commentary);
 }
-
 function setCommentary(seq, text) {
   const li = document.querySelector(`#feed li[data-seq="${seq}"]`);
   if (!li) return;
   const el = li.querySelector(".commentary");
   if (el) el.textContent = text;
+  addCommentaryLine(seq, li.querySelector(".over").textContent, text);
 }
 
 // ---------- realtime ----------
