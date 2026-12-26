@@ -495,11 +495,16 @@ if (Recognition) {
     mic.setAttribute("aria-pressed", "false");
   };
   rec.onerror = (e) => {
+    const msg = {
+      "not-allowed": "Microphone is blocked. Allow it in your browser's site settings, or type your question instead.",
+      "service-not-allowed": "Voice input is not available in this browser. Please type your question.",
+      "no-speech": "I did not hear anything. Please try again.",
+      "network": "Voice needs an internet connection. Please try again.",
+    };
     $("ask-answer").textContent =
-      e.error === "not-allowed"
-        ? "Microphone permission was denied."
-        : "Could not hear that. Please try again.";
+      msg[e.error] || "Could not hear that. Please type your question instead.";
   };
+  
   rec.onresult = (e) => {
     const text = e.results[0][0].transcript;
     $("ask-text").value = text;
